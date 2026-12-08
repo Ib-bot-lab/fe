@@ -1,0 +1,93 @@
+/* ================================================================
+   THEMES — dark (default) and light. Every colour in the app comes
+   from these variables, so switching data-theme switches everything.
+   ================================================================ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d0e10;
+  --bg-glow: radial-gradient(900px 500px at 85% -10%, rgba(200, 240, 74, 0.07), transparent 60%);
+  --surface: #16171a;
+  --surface-2: #1c1d21;
+  --surface-3: #24262b;
+  --sidebar: #111214;
+  --border: #26282d;
+  --border-strong: #34363c;
+  --text: #f1f2f3;
+  --text-2: #b4b6bc;
+  --text-3: #80838b;
+
+  --primary: #c8f04a;          /* lime accent: buttons, active items */
+  --on-primary: #0d0e10;       /* text on the accent */
+  --primary-dark: #d4f56b;     /* accent-coloured text */
+  --primary-light: rgba(200, 240, 74, 0.12);
+  --primary-border: rgba(200, 240, 74, 0.35);
+
+  --success: #4ade80;
+  --success-bg: rgba(74, 222, 128, 0.12);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-solid: #ef4444;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --info: #60a5fa;
+  --info-bg: rgba(96, 165, 250, 0.12);
+  --purple: #c4b5fd;
+  --purple-bg: rgba(167, 139, 250, 0.14);
+
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.25);
+  --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --track: #2a2c31;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f4f1;
+  --bg-glow: radial-gradient(900px 500px at 85% -10%, rgba(132, 176, 20, 0.12), transparent 60%);
+  --surface: #ffffff;
+  --surface-2: #f6f7f4;
+  --surface-3: #eceee8;
+  --sidebar: #ffffff;
+  --border: #e3e5df;
+  --border-strong: #d0d3cb;
+  --text: #15171a;
+  --text-2: #4a4e55;
+  --text-3: #7c8088;
+
+  --primary: #c8f04a;
+  --on-primary: #15171a;
+  --primary-dark: #4d6b06;
+  --primary-light: rgba(150, 196, 26, 0.16);
+  --primary-border: rgba(110, 150, 10, 0.4);
+
+  --success: #15803d;
+  --success-bg: #dcfce7;
+  --warning: #a16207;
+  --warning-bg: #fef3c7;
+  --danger: #b91c1c;
+  --danger-solid: #dc2626;
+  --danger-bg: #fee2e2;
+  --info: #1d4ed8;
+  --info-bg: #dbeafe;
+  --purple: #6d28d9;
+  --purple-bg: #ede9fe;
+
+  --shadow: 0 1px 2px rgba(20, 24, 10, 0.04), 0 8px 24px rgba(20, 24, 10, 0.05);
+  --shadow-pop: 0 24px 60px rgba(20, 24, 10, 0.18);
+  --overlay: rgba(15, 17, 12, 0.45);
+  --track: #e6e8e1;
+}
+
+/* Old names used across the pages, mapped onto the theme */
+:root {
+  --grey-50: var(--surface-2);
+  --grey-100: var(--surface-3);
+  --grey-200: var(--border);
+  --grey-300: var(--border-strong);
+  --grey-500: var(--text-3);
+  --grey-600: var(--text-2);
+  --grey-700: var(--text);
+  --radius: 18px;
+  --radius-sm: 12px;
+}

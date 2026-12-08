@@ -1,0 +1,131 @@
+.wizard {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.wizard-progress {
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+}
+
+.wizard-bar {
+  height: 6px;
+  background: var(--track);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.wizard-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), #e5ff8a);
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.wizard-steps {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.wizard-steps li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.wizard-steps li.done {
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+.wizard-steps li.current {
+  color: var(--text);
+}
+
+.wizard-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--text-3);
+  font-weight: 800;
+  font-size: 0.82rem;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.wizard-steps li.done .wizard-dot {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+
+.wizard-steps li.current .wizard-dot {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 0 0 5px var(--primary-light);
+}
+
+.wizard-count {
+  display: none;
+  margin: 10px 0 0;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.wizard-body {
+  min-height: 220px;
+}
+
+.wizard-body h2 {
+  margin-top: 0;
+}
+
+.wizard-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.wizard-actions .btn {
+  min-width: 140px;
+}
+
+@media (max-width: 640px) {
+  .wizard-steps {
+    display: none;
+  }
+  .wizard-count {
+    display: block;
+  }
+  .wizard-progress {
+    padding: 14px 16px;
+  }
+  .wizard-actions {
+    position: sticky;
+    bottom: 96px;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(10px);
+    padding: 10px 0;
+    margin-top: 10px;
+  }
+  .wizard-actions .btn {
+    flex: 1;
+    min-width: 0;
+  }
+}

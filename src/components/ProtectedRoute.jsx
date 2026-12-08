@@ -1,30 +1,17 @@
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
-import { DirectorLayout } from "./layout/DirectorLayout.jsx";
-import { Skeleton } from "./ui/Display.jsx";
+import { Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import Loading from './Loading';
 
-export function ProtectedRoute() {
-  const { director, loading } = useAuth();
-  if (loading) {
-    return (
-      <div style={{ padding: 40 }}>
-        <Skeleton height={28} width={220} />
-        <div style={{ height: 16 }} />
-        <Skeleton height={160} />
-      </div>
-    );
+export default function ProtectedRoute({ roles, children }) {
+  const { user, profile, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) return <Loading />;
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  if (!profile) return <Loading text="Loading your account…" />;
+  if (profile.mustChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
   }
-  if (!director) return <Navigate to="/director/login" replace />;
-  return (
-    <DirectorLayout>
-      <Outlet />
-    </DirectorLayout>
-  );
-}
-
-export function GuestRoute() {
-  const { director, loading } = useAuth();
-  if (loading) return null;
-  if (director) return <Navigate to="/director/dashboard" replace />;
-  return <Outlet />;
+  if (roles && !roles.includes(profile.role)) return <Navigate to="/403" replace />;
+  return children;
 }

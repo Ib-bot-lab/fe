@@ -1,0 +1,163 @@
+rules_version = '2';
+
+// Security rules for Pitching Evaluator.
+// There is no separate server, so these rules are what protect the data.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helper functions ----------
+    function signedIn() { return request.auth != null; }
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function hasProfile() { return signedIn() && exists(userDoc(request.auth.uid)); }
+    function me() { return get(userDoc(request.auth.uid)).data; }
+    function active() { return hasProfile() && me().active == true; }
+    function isAdmin() { return active() && me().role == 'admin'; }
+    function isJudge() { return active() && me().role == 'judge'; }
+    function isPresenter() { return active() && me().role == 'presenter'; }
+    function eventData(id) { return get(/databases/$(database)/documents/events/$(id)).data; }
+    function setupDone() { return exists(/databases/$(database)/documents/settings/app); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ---------- App settings (organisation name, logo, admin list) ----------
+    match /settings/{docId} {
+      allow read: if true;
+      // Only during first-time setup, together with the first admin's profile
+      allow create: if signedIn() && docId == 'app' && !setupDone()
+        && request.resource.data.adminIds == [request.auth.uid]
+        && getAfter(userDoc(request.auth.uid)).data.role == 'admin';
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------- Username -> hidden login lookup ----------
+    match /usernames/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin()
+        || (signedIn()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.authEmail == request.auth.token.email);
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- User profiles ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && (
+        // Presenter signs up
+        (request.auth.uid == uid && setupDone()
+          && request.resource.data.role == 'presenter'
+          && request.resource.data.active == true
+          && request.resource.data.mustChangePassword == false)
+        // First-time setup: the very first user becomes admin
+        || (request.auth.uid == uid && !setupDone()
+          && request.resource.data.role == 'admin'
+          && getAfter(/databases/$(database)/documents/settings/app).data.adminIds == [uid])
+        // Admin creates judges / admins
+        || isAdmin()
+      );
+      allow update: if isAdmin()
+        || (request.auth.uid == uid && active()
+            && changed().hasOnly(['name', 'phone', 'mustChangePassword'])
+            && request.resource.data.mustChangePassword == false);
+      allow delete: if false;
+    }
+
+    // ---------- Events (public so the home page can list them) ----------
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- Pitches ----------
+    match /pitches/{pitchId} {
+      allow read: if isAdmin() || isJudge()
+        || (signedIn() && resource.data.presenterId == request.auth.uid);
+
+      allow create: if isPresenter()
+        && request.resource.data.presenterId == request.auth.uid
+        && eventData(request.resource.data.eventId).status == 'open'
+        && request.resource.data.roundsPassed == 0
+        && request.resource.data.outcome == 'active';
+
+      allow update: if isAdmin()
+        || (isPresenter()
+            && resource.data.presenterId == request.auth.uid
+            && request.resource.data.presenterId == resource.data.presenterId
+            && request.resource.data.eventId == resource.data.eventId
+            && (
+              // Before the deadline: edit anything except the results fields
+              (eventData(resource.data.eventId).status == 'open'
+                && !changed().hasAny(['roundsPassed', 'outcome', 'finalRank']))
+              // During judging: teams still in the race may update deck / video
+              || (eventData(resource.data.eventId).status == 'judging'
+                && resource.data.outcome != 'eliminated'
+                && changed().hasOnly(['deck', 'deckLink', 'videoUrl', 'updatedAt']))
+            ));
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Judges' scores ----------
+    match /evaluations/{evalId} {
+      allow read: if isAdmin()
+        || (isJudge() && (resource == null || resource.data.judgeId == request.auth.uid));
+
+      allow create: if isAdmin()
+        || (isJudge()
+            && request.resource.data.judgeId == request.auth.uid
+            && evalId == request.resource.data.eventId + '_' + request.resource.data.roundId + '_'
+                         + request.resource.data.pitchId + '_' + request.auth.uid
+            && eventData(request.resource.data.eventId).status == 'judging'
+            && request.auth.uid in eventData(request.resource.data.eventId).judgeIds
+            && request.resource.data.status in ['draft', 'submitted']);
+
+      // Judges can change their score only until they submit it (then it is locked).
+      // Admins can only reopen a score, not change the numbers.
+      allow update: if (isAdmin() && changed().hasOnly(['status', 'reopenedCount'])
+                        && request.resource.data.status == 'draft')
+        || (isJudge()
+            && resource.data.judgeId == request.auth.uid
+            && resource.data.status != 'submitted'
+            && request.resource.data.judgeId == request.auth.uid
+            && request.resource.data.eventId == resource.data.eventId
+            && request.resource.data.roundId == resource.data.roundId
+            && request.resource.data.pitchId == resource.data.pitchId
+            && eventData(resource.data.eventId).status == 'judging'
+            && request.resource.data.status in ['draft', 'submitted']);
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Published results per pitch ----------
+    match /results/{resultId} {
+      allow read: if isAdmin()
+        || (signedIn()
+            && resource.data.presenterId == request.auth.uid
+            && resource.data.visibleToPresenter == true);
+      allow write: if isAdmin();
+    }
+
+    // ---------- Public leaderboards ----------
+    match /leaderboards/{boardId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- In-app notifications ----------
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if active() && request.resource.data.fromUid == request.auth.uid;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && changed().hasOnly(['read']);
+      allow delete: if false;
+    }
+
+    // ---------- Audit log: write-once, admins read ----------
+    match /auditLogs/{id} {
+      allow read: if isAdmin();
+      allow create: if active() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
